@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Family Planner</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#DDE8F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14283A" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="stylesheet" href="/styles/site.css" />
+    <link rel="stylesheet" href="/styles/week.css" />
+  </head>
+  <body>
+  <main class="planner">
+    <header class="top"><span id="saved" role="status"></span></header>
+    <div class="column">
+      <h1>Family Planner</h1>
+      <p id="status" role="status">Fetching the plan.</p>
+      <div id="app" hidden>
+        <div class="bar">
+          <div class="picks" id="views" role="group" aria-label="View">
+            <button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button><button type="button" data-view="setup">Set up</button>
+          </div>
+          <button class="button plain" id="undo" type="button" disabled>Undo</button>
+        </div>
+        <div class="season"><div class="picks" id="seasons" role="group" aria-label="Which week"></div><p id="when"></p></div>
+        <section id="gaps" aria-label="Gaps in cover"></section>
+
+        <section id="day">
+          <div class="picks days" id="days" role="group" aria-label="Day"></div>
+          <div id="chart"></div>
+          <div class="picks" id="who" role="group" aria-label="Person"></div>
+          <h2 id="whose"></h2>
+          <ul id="blocks"></ul>
+          <form id="edit" novalidate>
+            <h3 id="edit-title" tabindex="-1">Add or change a time</h3>
+            <div class="fields">
+              <div class="field"><label for="type">What</label><select id="type"></select></div>
+              <div class="field"><label for="from">From</label><input id="from" type="time" step="900" /></div>
+              <div class="field"><label for="to">To</label><input id="to" type="time" step="900" /></div>
+            </div>
+            <fieldset><legend>On</legend><div class="ticks week" id="on"></div></fieldset>
+            <p class="problem" id="edit-problem" role="alert"></p>
+            <button class="button key" type="submit">Set this time</button>
+          </form>
+        </section>
+
+        <section id="week" hidden></section>
+        <section id="setup" hidden></section>
+      </div>
+      <noscript><p>The planner needs JavaScript turned on.</p></noscript>
+    </div>
+  </main>
+  <script type="module" src="/planner/planner.js"></script>
+  </body>
+</html>

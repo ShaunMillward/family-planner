@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in Cloudflare
+  "name": "family-planner",
+  "main": "src/worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Test copies would share your real plan, so they're off
+  "preview_urls": false,
+  // Keep the variables you set in the Cloudflare dashboard (ACCESS_TEAM_DOMAIN and ACCESS_AUD, see README)
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Every request goes through the Worker first, so the planner can't be reached around the lock
+    "run_worker_first": true
+  },
+  // With no database_id, Cloudflare makes the database the first time this is deployed
+  "d1_databases": [{ "binding": "DB", "database_name": "family-planner" }],
+  "observability": { "enabled": true }
+}
