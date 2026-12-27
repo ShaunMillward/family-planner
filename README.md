@@ -7,6 +7,7 @@ A shared week planner for busy families. Fill in work, school and childcare, and
 ## What it does
 
 - **Finds the gaps.** It checks every quarter of an hour, every day, for each child.
+- **Fits your family,** from one adult to eight, and up to 12 children.
 - **Fills in the boring bits.** Give it working hours, travel, school times and childcare, and it fills the week.
 - **Has two weeks:** one for term time and one for the holidays, with your holiday dates deciding which applies.
 - **Shows up in your calendar.** Each person gets a link for Apple or Google Calendar, so each can have their own colour.
@@ -16,7 +17,6 @@ A shared week planner for busy families. Fill in work, school and childcare, and
 
 ### What it doesn't do
 
-- It's built for **two adults** and up to 12 children. With one adult, mark the second as at work all week, or they'll count as being around. More adults means changing the code.
 - It plans a **usual** week. Put one-off changes, like a swapped pick-up, in your ordinary calendar.
 - Calendar links go one way. Changing an event in your calendar doesn't change the plan.
 - Times are UK times, and the wording is British.

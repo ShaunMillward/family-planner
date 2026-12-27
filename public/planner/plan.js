@@ -23,13 +23,13 @@ export const TYPES_FOR = {
   baby: ['childcare', 'parenting', 'wider_family', 'free', 'sleeping'],
   child: ['school', 'afterschool', 'pickup_friend', 'pickup_family', 'parenting', 'wider_family', 'childcare', 'free', 'sleeping'],
 };
-export const ADULTS = [{ id: 'adult1', type: 'adult' }, { id: 'adult2', type: 'adult' }];
+/** Who a new plan starts with. People can be added and removed, down to one adult. */
+const ADULTS = [{ id: 'adult1' }, { id: 'adult2' }];
+const KIDS = [{ id: 'baby', type: 'baby' }, { id: 'child', type: 'child' }];
+export const MOST = { adults: 8, kids: 12 };
 
 const WEEKDAYS = DAYS.slice(0, 5);
-const WORK = {
-  adult1: { totalHours: 37.5, workDays: WEEKDAYS, travelMins: 30, startTime: '09:00', endTime: '17:00', lunchStart: '12:00', lunchDuration: 30 },
-  adult2: { totalHours: 37.5, workDays: WEEKDAYS, travelMins: 30, startTime: '09:00', endTime: '17:00', lunchStart: '12:00', lunchDuration: 30 },
-};
+const WORK = { totalHours: 37.5, workDays: WEEKDAYS, travelMins: 30, startTime: '09:00', endTime: '17:00', lunchStart: '12:00', lunchDuration: 30 };
 const ROUTINE = {
   schoolDays: WEEKDAYS, startTime: '08:45', endTime: '15:15', afterschoolEnd: '17:00',
   childcareDays: WEEKDAYS, childcareStart: '07:30', childcareEnd: '17:30',
@@ -52,7 +52,7 @@ export const hours = (slots) => `${Math.floor(slots / 4)}h${slots % 4 ? ` ${(slo
 const usual = (slot) => (slot < 28 || slot >= 84 ? 'sleeping' : 'free');
 export const blankDay = () => Array.from({ length: SLOTS }, (_, s) => usual(s));
 export const blankWeek = () => Object.fromEntries(DAYS.map((d) => [d, blankDay()]));
-export const people = (plan) => [...ADULTS, ...plan.kids];
+export const people = (plan) => [...plan.adults, ...plan.kids];
 
 /** The plan as seen in 'term' or 'holiday' time. It shares the plan's own days, so changing one changes the other. */
 export const week = (plan, season) => (season === 'holiday' ? { ...plan, grid: plan.holidayGrid } : plan);
@@ -120,16 +120,21 @@ function readDay(raw) {
 /** Turns anything into a complete, safe plan. */
 export function read(raw) {
   const from = object(raw);
-  const seen = new Set(['adult1', 'adult2']);
-  const kids = (Array.isArray(from.kids) ? from.kids : [{ id: 'baby', type: 'baby' }, { id: 'child', type: 'child' }])
-    .filter((k) => k && /^\w{1,40}$/.test(k.id) && k.id !== '__proto__' && (k.type === 'baby' || k.type === 'child') && !seen.has(k.id) && seen.add(k.id))
-    .slice(0, 12)
+  const seen = new Set();
+  const proper = (m) => m && /^\w{1,40}$/.test(m.id) && m.id !== '__proto__' && !seen.has(m.id) && seen.add(m.id);
+  // Plans saved before adults could be added or removed always had these two.
+  const listed = (Array.isArray(from.adults) ? from.adults : ADULTS).filter(proper).slice(0, MOST.adults);
+  const adults = (listed.length ? listed : ADULTS.slice(0, 1)).map(({ id }) => ({ id, type: 'adult' }));
+  seen.add(adults[0].id);
+  const kids = (Array.isArray(from.kids) ? from.kids : KIDS)
+    .filter((k) => (k?.type === 'baby' || k?.type === 'child') && proper(k))
+    .slice(0, MOST.kids)
     .map(({ id, type, label }) => ({ id, type, label: words(label, type === 'baby' ? 'Baby' : 'Child') }));
-  const plan = { kids, names: {}, grid: {}, workCfg: {}, schoolCfg: {}, typeColors: {}, holidayGrid: {}, holidays: [], calendar: structuredClone(CALENDAR) };
+  const plan = { adults, kids, names: {}, grid: {}, workCfg: {}, schoolCfg: {}, typeColors: {}, holidayGrid: {}, holidays: [], calendar: structuredClone(CALENDAR) };
   const names = object(from.names);
-  ADULTS.forEach(({ id }, i) => {
+  adults.forEach(({ id }, i) => {
     const w = object(object(from.workCfg)[id]);
-    const or = WORK[id];
+    const or = WORK;
     plan.names[id] = words(names[id], `Adult ${i + 1}`);
     plan.workCfg[id] = {
       totalHours: number(w.totalHours, or.totalHours, 100), workDays: days(w.workDays, or.workDays), travelMins: number(w.travelMins, or.travelMins, 240),
@@ -220,9 +225,9 @@ export function fillParenting(plan) {
   for (const d of DAYS) {
     for (let s = 0; s < SLOTS; s++) {
       const kids = plan.kids.filter((k) => plan.grid[k.id][d][s] === 'free');
-      const around = ADULTS.filter((a) => ![...AWAY, 'sleeping'].includes(plan.grid[a.id][d][s]));
+      const around = plan.adults.filter((a) => ![...AWAY, 'sleeping'].includes(plan.grid[a.id][d][s]));
       if (!kids.length || !around.length) continue;
-      const type = around.length === 2 ? 'wider_family' : 'parenting';
+      const type = around.length > 1 ? 'wider_family' : 'parenting';
       for (const { id } of [...kids, ...around]) plan.grid[id][d][s] = type;
     }
   }
@@ -231,12 +236,12 @@ export function fillParenting(plan) {
 /**
  * Times a child has nobody: [{ id, day, start, end }].
  * Free or asleep needs an adult who isn't at work, travelling or on a lunch break.
- * "Parenting" is taken at its word unless both adults are at work, so a school run isn't flagged.
+ * "Parenting" is taken at its word unless every adult is at work, so a school run isn't flagged.
  */
 export function gaps(plan) {
   const out = [];
   for (const day of DAYS) {
-    const adults = ADULTS.map((a) => plan.grid[a.id][day]);
+    const adults = plan.adults.map((a) => plan.grid[a.id][day]);
     for (const { id } of plan.kids) {
       let open = null;
       for (let s = 0; s < SLOTS; s++) {
@@ -258,21 +263,31 @@ export function worked(plan, id) {
   return { ...count, target: Math.round(plan.workCfg[id].totalHours * 4) };
 }
 
-export function addKid(plan, type) {
+const KINDS = { adult: 'Adult', baby: 'Baby', child: 'Child' };
+/** Adds someone. Returns a message if there's no room. */
+export function addPerson(plan, type) {
+  const list = type === 'adult' ? plan.adults : plan.kids;
+  if (list.length >= MOST[type === 'adult' ? 'adults' : 'kids']) return `That’s as many ${type === 'adult' ? 'adults' : 'children'} as the planner can hold.`;
   const id = `${type}_${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
-  const n = plan.kids.filter((k) => k.type === type).length + 1;
-  const label = `${type === 'baby' ? 'Baby' : 'Child'}${n > 1 ? ` ${n}` : ''}`;
-  plan.kids.push({ id, type, label });
+  let label;
+  for (let n = list.filter((m) => m.type === type).length + 1; !label || Object.values(plan.names).includes(label); n++) label = n > 1 ? `${KINDS[type]} ${n}` : KINDS[type];
+  list.push(type === 'adult' ? { id, type } : { id, type, label });
   plan.names[id] = label;
   plan.grid[id] = blankWeek();
   plan.holidayGrid[id] = blankWeek();
   plan.calendar.people?.push(id);
-  plan.schoolCfg[id] = structuredClone(ROUTINE);
+  if (type === 'adult') plan.workCfg[id] = structuredClone(WORK);
+  else plan.schoolCfg[id] = structuredClone(ROUTINE);
+  return '';
 }
-export function removeKid(plan, id) {
+/** Removes someone and their week. There's always at least one adult. */
+export function removePerson(plan, id) {
+  if (plan.adults.length === 1 && plan.adults[0].id === id) return 'The planner needs at least one adult.';
+  plan.adults = plan.adults.filter((a) => a.id !== id);
   plan.kids = plan.kids.filter((k) => k.id !== id);
-  for (const part of ['names', 'grid', 'holidayGrid', 'schoolCfg']) delete plan[part][id];
+  for (const part of ['names', 'grid', 'holidayGrid', 'schoolCfg', 'workCfg']) delete plan[part][id];
   plan.calendar.people = plan.calendar.people?.filter((p) => p !== id) ?? null;
+  return '';
 }
 export function clearWeek(plan) {
   for (const { id } of people(plan)) plan.grid[id] = blankWeek();

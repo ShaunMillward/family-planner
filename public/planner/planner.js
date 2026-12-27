@@ -13,7 +13,7 @@ let view = 'day';
 let day = today;
 let season = 'term'; // or 'holiday'
 let token = null; // the secret part of the calendar's address
-let who = 'adult1';
+let who; // whose day is on show
 let weekend = true;
 let past = []; // for Undo
 let edits = 0; // goes up with every change
@@ -410,10 +410,10 @@ function calendarCard() {
 function drawSetup() {
   const names = P.people(plan).map(({ id, type }) => el('div', { className: 'person' },
     field(type === 'adult' ? 'Adult' : type === 'baby' ? 'Baby' : 'Child', { value: plan.names[id], maxLength: 40, autocomplete: 'off', onchange: (e) => { const name = e.target.value.trim(); if (name) { change((p) => { p.names[id] = name; }); } else e.target.value = plan.names[id]; } }),
-    type === 'adult' ? null : el('button', { type: 'button', className: 'button plain', textContent: 'Remove', 'aria-label': `Remove ${plan.names[id]}`, onclick: () => { if (confirm(`Remove ${plan.names[id]} and their week? You can undo this until you close the page.`)) { if (who === id) who = 'adult1'; change((p) => P.removeKid(p, id), { backup: true }); } } })));
-  const add = (type, text) => el('button', { type: 'button', className: 'button plain', textContent: text, onclick: () => change((p) => P.addKid(p, type)) });
+    type === 'adult' && plan.adults.length === 1 ? null : el('button', { type: 'button', className: 'button plain', textContent: 'Remove', 'aria-label': `Remove ${plan.names[id]}`, onclick: () => { if (confirm(`Remove ${plan.names[id]} and their week? You can undo this until you close the page.`)) change((p) => P.removePerson(p, id), { backup: true }); } })));
+  const add = (type, text) => el('button', { type: 'button', className: 'button plain', textContent: text, onclick: () => { const why = change((p) => P.addPerson(p, type)); if (why) tell(why, true); } });
 
-  const adults = P.ADULTS.map(({ id }) => {
+  const adults = plan.adults.map(({ id }) => {
     const cfg = () => plan.workCfg[id];
     return el('div', { className: 'card' }, el('h3', { textContent: `${plan.names[id]}’s work` }),
       el('div', { className: 'fields' }, timeField('Starts', cfg, 'startTime'), timeField('Ends', cfg, 'endTime'), timeField('Lunch', cfg, 'lunchStart'), numberField('Lunch, minutes', cfg, 'lunchDuration', 240, 15), numberField('Travel each way, minutes', cfg, 'travelMins', 240, 15), numberField('Hours a week', cfg, 'totalHours', 100, 0.5)),
@@ -448,7 +448,7 @@ function drawSetup() {
     try {
       const data = JSON.parse(await chosen.text());
       if (!data?.grid || !Array.isArray(data.kids)) throw new Error();
-      change(() => { plan = P.read(data); if (!P.people(plan).some((m) => m.id === who)) who = 'adult1'; }, { backup: true });
+      change(() => { plan = P.read(data); }, { backup: true });
       tell('Brought in that plan. If it’s not the right one, tap Undo.');
     } catch { tell('That file isn’t a plan this page can read.', true); }
     $('status').scrollIntoView({ block: 'center' });
@@ -460,11 +460,11 @@ function drawSetup() {
   };
 
   $('setup').replaceChildren(
-    el('div', { className: 'card' }, el('h3', { textContent: 'Who’s in the family' }), ...names, el('div', { className: 'row' }, add('child', 'Add a child'), add('baby', 'Add a baby'))),
+    el('div', { className: 'card' }, el('h3', { textContent: 'Who’s in the family' }), ...names, el('div', { className: 'row' }, add('adult', 'Add an adult'), add('child', 'Add a child'), add('baby', 'Add a baby'))),
     dates,
     ...(season === 'holiday' ? [el('div', { className: 'card' }, el('h3', { textContent: 'Holiday week' }), el('p', { textContent: 'Everything you fill in here is for the holidays only. You can start from your term-time week with school taken out.' }), copyButton())] : []),
     ...adults, ...kids,
-    el('div', { className: 'card' }, el('h3', { textContent: 'Who has the children' }), el('p', { textContent: 'Fill in work and school first. This then finds every time a child is marked free and puts whichever of you is around in charge.' }), ...fillButton('Fill in parenting', (p) => P.fillParenting(P.week(p, season)), 'Filled in who has the children. Check the gaps for anything left over.')),
+    el('div', { className: 'card' }, el('h3', { textContent: 'Who has the children' }), el('p', { textContent: 'Fill in work and school first. This then finds every time a child is marked free and puts whoever’s around in charge.' }), ...fillButton('Fill in parenting', (p) => P.fillParenting(P.week(p, season)), 'Filled in who has the children. Check the gaps for anything left over.')),
     calendarCard(),
     el('div', { className: 'card' }, el('h3', { textContent: 'Colours' }), el('div', { className: 'key-list' }, ...Object.entries(P.TYPES).map(([t, { label }]) => el('label', {}, el('input', { type: 'color', value: colour(t), onchange: (e) => change((p) => { p.typeColors[t] = e.target.value; }, { quiet: true }) }), label))), el('button', { type: 'button', className: 'button plain', textContent: 'Back to the usual colours', onclick: () => change((p) => { p.typeColors = {}; }) })),
     el('div', { className: 'card' }, el('h3', { textContent: 'Copies' }), el('p', { textContent: 'The plan saves itself for everyone in the family. You can also keep a copy, or bring one in.' }), el('div', { className: 'row' }, el('button', { type: 'button', className: 'button key', textContent: 'Download a copy', onclick: download }), file, el('label', { className: 'button key', htmlFor: 'file', textContent: 'Bring in a copy' })),),
@@ -474,7 +474,7 @@ function drawSetup() {
 }
 
 function render() {
-  if (!P.people(plan).some((m) => m.id === who)) who = 'adult1';
+  if (!P.people(plan).some((m) => m.id === who)) who = plan.adults[0].id;
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   for (const v of ['day', 'week', 'setup']) $(v).hidden = v !== view;
   $('undo').disabled = !past.length;

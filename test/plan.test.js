@@ -65,7 +65,7 @@ test('auto parenting uses whoever is around', () => {
 test('saving small and reading back gives the same plan', () => {
   const plan = fresh();
   P.fillWork(plan, 'adult1');
-  P.addKid(plan, 'child');
+  P.addPerson(plan, 'child');
   const packed = JSON.stringify(P.pack(plan));
   assert.ok(packed.length < 8000);
   assert.deepEqual(P.read(JSON.parse(packed)), plan);
@@ -139,4 +139,34 @@ test('earlier versions are kept, but not every tap', async (t) => {
   assert.equal((await list('?version=1')).status, 404);
   assert.equal((await list('?version=x')).status, 404);
   assert.equal((await list('', 'DELETE')).status, 405);
+});
+
+test('one adult, or lots', () => {
+  const plan = fresh();
+  assert.equal(P.removePerson(plan, 'adult1'), '');
+  assert.match(P.removePerson(plan, 'adult2'), /at least one adult/);
+  P.put(plan, 'adult2', ['Mon'], 40, 48, 'work');
+  assert.deepEqual(on(plan, 'Mon').map((g) => [g.id, g.start, g.end]), [['baby', 40, 48], ['child', 40, 48]], 'alone at work leaves a gap');
+  P.fillParenting(plan);
+  assert.equal(plan.grid.child.Mon[50], 'parenting', 'alone isn’t the whole family');
+  assert.deepEqual(P.read(JSON.parse(JSON.stringify(P.pack(plan)))), plan);
+
+  P.addPerson(plan, 'adult');
+  const gran = plan.adults[1].id;
+  assert.notEqual(plan.names[gran], plan.names.adult2);
+  assert.deepEqual(on(plan, 'Mon'), [], 'someone else is around');
+  assert.equal(P.fillWork(plan, gran), '');
+  assert.ok(on(plan, 'Mon').length);
+  assert.deepEqual(P.read(JSON.parse(JSON.stringify(P.pack(plan)))), plan);
+  while (!P.addPerson(plan, 'adult'));
+  assert.equal(plan.adults.length, P.MOST.adults);
+  assert.equal(new Set(Object.values(plan.names)).size, P.people(plan).length, 'everyone gets a different name');
+});
+
+test('plans from before adults could change keep both', () => {
+  const { adults, ...old } = P.pack(fresh());
+  old.names.adult2 = 'Jo';
+  const plan = P.read(old);
+  assert.deepEqual([plan.adults.map((a) => a.id), plan.names.adult2], [['adult1', 'adult2'], 'Jo']);
+  for (const junk of [[], [null, { id: '__proto__' }, { id: 'a b' }], 'x']) assert.ok(P.read({ adults: junk }).adults.length >= 1);
 });

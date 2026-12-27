@@ -1,7 +1,7 @@
 // The planner as a calendar that Apple and Google can subscribe to. Calendar apps colour whole calendars, not single events, so there's
 // one for each person: /calendar/<secret>/<person>.ics, /calendar/<secret>/holidays.ics, or /calendar/<secret>.ics for everything.
 // Calendar apps can't sign in, so this sits outside the lock and the long secret address is the key.
-import { SLOTS, TYPES, addDays, blocks, holidayOn, people, read, today, weekday } from '../../public/planner/plan.js';
+import { DAYS, SLOTS, TYPES, addDays, blocks, holidayOn, people, read, today, weekday } from '../../public/planner/plan.js';
 
 const BACK = 14;
 const AHEAD = 182;
@@ -57,7 +57,7 @@ function called(plan, id) {
 function outline(plan, grid, chosen) {
   const { types } = plan.calendar;
   const out = {};
-  for (const [day] of Object.entries(grid.adult1)) {
+  for (const day of DAYS) {
     const together = new Map();
     for (const { id } of people(plan)) {
       if (chosen && !chosen.includes(id)) continue;
