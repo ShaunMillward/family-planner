@@ -25,6 +25,7 @@ let plan;
 // Which saved version this page started from. The server refuses a save based on an old one.
 let version = 0;
 let view = 'day';
+let part = 'family'; // which part of Set up is open
 let day = P.weekday(date);
 let season = 'term'; // or 'holiday'
 let token = null; // the secret part of the calendar's address
@@ -347,6 +348,11 @@ const copyButton = () =>
 function drawGaps() {
   const holes = P.gaps(now());
   const box = $('gaps');
+  // In Set up, gaps only matter while filling in weeks.
+  if (view === 'setup' && part !== 'weeks') {
+    box.hidden = true;
+    return;
+  }
   box.className = holes.length ? '' : 'clear';
   if (season === 'holiday' && P.empty(now()) && !P.empty(plan)) {
     box.hidden = false;
@@ -802,11 +808,106 @@ function earlierCard() {
   );
 }
 
+// Tick boxes under a heading. Each is [label, whether it's ticked, what to do with the answer].
+function tickSet(legend, ticks) {
+  return el(
+    'fieldset',
+    {},
+    el('legend', { textContent: legend }),
+    el(
+      'div',
+      { className: 'ticks' },
+      ...ticks.map(([label, checked, set]) =>
+        el(
+          'label',
+          {},
+          el('input', {
+            type: 'checkbox',
+            checked,
+            onchange: (e) => change(() => void set(e.target.checked), { quiet: true }),
+          }),
+          el('span', { textContent: label }),
+        ),
+      ),
+    ),
+  );
+}
+
+// One calendar's name with its two buttons. `end` is what comes after the secret in its address.
+function calendarLink(name, end) {
+  const address = `${location.host}/calendar/${token}${end}.ics`;
+  return el(
+    'div',
+    { className: 'link' },
+    el('b', { textContent: name }),
+    el('a', {
+      className: 'button key',
+      href: `webcal://${address}`,
+      textContent: 'Add',
+      'aria-label': `Add ${name} to Apple Calendar`,
+    }),
+    el('button', {
+      type: 'button',
+      className: 'button plain',
+      textContent: 'Copy link',
+      'aria-label': `Copy the link for ${name}`,
+      onclick: async (e) => {
+        try {
+          await navigator.clipboard.writeText(`https://${address}`);
+          e.target.textContent = 'Copied';
+        } catch {
+          prompt('Copy this link', `https://${address}`);
+        }
+      },
+    }),
+  );
+}
+
+// What goes into the calendars. These are part of the plan, so they're the same for everyone.
+const shownKinds = Object.keys(P.TYPES).filter((x) => x !== 'free' && x !== 'sleeping');
+const kindsToShow = () =>
+  tickSet(
+    'What to show',
+    shownKinds.map((x) => [
+      P.TYPES[x].label,
+      plan.calendar.types.includes(x),
+      (on) => {
+        plan.calendar.types = shownKinds.filter((y) => (y === x ? on : plan.calendar.types.includes(y)));
+      },
+    ]),
+  );
+const namesToShow = () =>
+  tickSet('Names', [
+    [
+      'Use full names, not initials',
+      plan.calendar.names,
+      (on) => {
+        plan.calendar.names = on;
+      },
+    ],
+  ]);
+// Only for the calendar with everyone in it. `people` is null until somebody's been left out.
+function peopleToShow() {
+  const ids = P.people(plan).map((m) => m.id);
+  const chosen = () => plan.calendar.people ?? ids;
+  return tickSet(
+    'Who to show',
+    ids.map((id) => [
+      plan.names[id],
+      chosen().includes(id),
+      (on) => {
+        plan.calendar.people = ids.filter((x) => (x === id ? on : chosen().includes(x)));
+      },
+    ]),
+  );
+}
+
 /** Links to subscribe to, one for each person. They work without signing in, so the shared token is a secret. */
 function calendarCard() {
-  // Kept, so that making or removing the link only redraws this card.
+  // Kept, so that making or removing the links only redraws this card.
   const card = el('div', { className: 'card' });
   const problem = el('p', { className: 'problem', role: 'alert' });
+  // POST makes new links, DELETE turns them off.
   const call = async (method) => {
     problem.textContent = '';
     try {
@@ -823,173 +924,85 @@ function calendarCard() {
         error.message === 'offline' ? 'That didn’t go through. Try again in a minute.' : error.message;
     }
   };
-  const tick = (label, checked, onchange) =>
-    el('label', {}, el('input', { type: 'checkbox', checked, onchange }), el('span', { textContent: label }));
   function draw() {
-    const cal = () => plan.calendar;
-    const intro = el('p', {
-      textContent:
-        'Shows the plan in Apple or Google Calendar, using your holiday dates. Changes here appear there by themselves, though it can take a few hours.',
-    });
-    if (!token)
-      return void card.replaceChildren(
-        el('h3', { textContent: 'In your calendar' }),
-        intro,
-        problem,
-        el('button', {
-          type: 'button',
-          className: 'button key',
-          textContent: 'Make the calendar links',
-          onclick: () => call('POST'),
-        }),
-      );
-    const ids = P.people(plan).map((m) => m.id);
-    const link = (name, end) => {
-      const address = `${location.host}/calendar/${token}${end}.ics`;
-      return el(
-        'div',
-        { className: 'link' },
-        el('b', { textContent: name }),
-        el('a', {
-          className: 'button key',
-          href: `webcal://${address}`,
-          textContent: 'Add',
-          'aria-label': `Add ${name} to Apple Calendar`,
-        }),
-        el('button', {
-          type: 'button',
-          className: 'button plain',
-          textContent: 'Copy link',
-          'aria-label': `Copy the link for ${name}`,
-          onclick: async (e) => {
-            try {
-              await navigator.clipboard.writeText(`https://${address}`);
-              e.target.textContent = 'Copied';
-            } catch {
-              prompt('Copy this link', `https://${address}`);
-            }
-          },
-        }),
-      );
-    };
     card.replaceChildren(
       el('h3', { textContent: 'In your calendar' }),
-      intro,
-      el(
-        'div',
-        { className: 'links' },
-        ...ids.map((id) => link(plan.names[id], `/${id}`)),
-        link('School holidays', '/holidays'),
-      ),
       el('p', {
         textContent:
-          'On an iPhone, iPad or Mac, tap Add for each one you want. To choose its colour, open the Calendar app, tap Calendars, then the ⓘ next to its name.',
+          'Shows the plan in Apple or Google Calendar, using your holiday dates. Changes here appear there by themselves, though it can take a few hours.',
       }),
-      el('p', {
-        textContent:
-          'For Google Calendar, copy the link. Then on a computer, choose Other calendars, From URL, and paste it.',
-      }),
-      el(
-        'fieldset',
-        {},
-        el('legend', { textContent: 'What to show' }),
-        el(
-          'div',
-          { className: 'ticks' },
-          ...Object.keys(P.TYPES)
-            .filter((x) => x !== 'free' && x !== 'sleeping')
-            .map((x) =>
-              tick(P.TYPES[x].label, cal().types.includes(x), (e) =>
-                change(
-                  () => {
-                    cal().types = Object.keys(P.TYPES).filter((y) =>
-                      y === x ? e.target.checked : cal().types.includes(y),
-                    );
-                  },
-                  { quiet: true },
-                ),
-              ),
-            ),
-        ),
-      ),
-      el(
-        'fieldset',
-        {},
-        el('legend', { textContent: 'Names' }),
-        el(
-          'div',
-          { className: 'ticks' },
-          tick('Use full names, not initials', cal().names, (e) =>
-            change(
-              () => {
-                cal().names = e.target.checked;
-              },
-              { quiet: true },
-            ),
-          ),
-        ),
-      ),
-      el(
-        'details',
-        {},
-        el('summary', { textContent: 'Everyone in one calendar' }),
-        el('p', { textContent: 'This puts everything together, in a single colour.' }),
-        link('Week planner', ''),
-        el(
-          'fieldset',
-          {},
-          el('legend', { textContent: 'Who to show' }),
-          el(
-            'div',
-            { className: 'ticks' },
-            ...ids.map((id) =>
-              tick(plan.names[id], !cal().people || cal().people.includes(id), (e) =>
-                change(
-                  () => {
-                    const on = new Set(cal().people ?? ids);
-                    on[e.target.checked ? 'add' : 'delete'](id);
-                    cal().people = ids.filter((x) => on.has(x));
-                  },
-                  { quiet: true },
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      el('p', {
-        textContent:
-          'Anyone with one of these links can see the whole week without signing in, so only share them with family. If one gets out, make new ones and the old ones stop working.',
-      }),
-      problem,
-      el(
-        'div',
-        { className: 'row' },
-        el('button', {
-          type: 'button',
-          className: 'button plain',
-          textContent: 'Make new links',
-          onclick: () => {
-            if (confirm('Make new links? Everyone using the old ones will need to add the new ones.')) call('POST');
-          },
-        }),
-        el('button', {
-          type: 'button',
-          className: 'button plain',
-          textContent: 'Turn off the links',
-          onclick: () => {
-            if (confirm('Turn off the links? The plan will stop updating in everyone’s calendars.')) call('DELETE');
-          },
-        }),
-      ),
+      ...(token
+        ? withLinks()
+        : [
+            problem,
+            el('button', {
+              type: 'button',
+              className: 'button key',
+              textContent: 'Make the calendar links',
+              onclick: () => call('POST'),
+            }),
+          ]),
     );
   }
+  const withLinks = () => [
+    el(
+      'div',
+      { className: 'links' },
+      ...P.people(plan).map(({ id }) => calendarLink(plan.names[id], `/${id}`)),
+      calendarLink('School holidays', '/holidays'),
+    ),
+    el('p', {
+      textContent:
+        'On an iPhone, iPad or Mac, tap Add for each one you want. To choose its colour, open the Calendar app, tap Calendars, then the ⓘ next to its name.',
+    }),
+    el('p', {
+      textContent:
+        'For Google Calendar, copy the link. Then on a computer, choose Other calendars, From URL, and paste it.',
+    }),
+    kindsToShow(),
+    namesToShow(),
+    el(
+      'details',
+      {},
+      el('summary', { textContent: 'Everyone in one calendar' }),
+      el('p', { textContent: 'This puts everything together, in a single colour.' }),
+      calendarLink('Week planner', ''),
+      peopleToShow(),
+    ),
+    el('p', {
+      textContent:
+        'Anyone with one of these links can see the whole week without signing in, so only share them with family. If one gets out, make new ones and the old ones stop working.',
+    }),
+    problem,
+    el(
+      'div',
+      { className: 'row' },
+      el('button', {
+        type: 'button',
+        className: 'button plain',
+        textContent: 'Make new links',
+        onclick: () => {
+          if (confirm('Make new links? Everyone using the old ones will need to add the new ones.')) call('POST');
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: 'button plain',
+        textContent: 'Turn off the links',
+        onclick: () => {
+          if (confirm('Turn off the links? The plan will stop updating in everyone’s calendars.')) call('DELETE');
+        },
+      }),
+    ),
+  ];
   draw();
   return card;
 }
 
-// Set up: a card for each thing that can be changed.
-function drawSetup() {
+// --- Set up: one function for each card ---
+
+// Everyone's names, and adding or removing people.
+function familyCard() {
   const names = P.people(plan).map(({ id, type }) =>
     el(
       'div',
@@ -1036,62 +1049,23 @@ function drawSetup() {
       },
     });
 
-  // A card of working hours for each adult...
-  const adults = plan.adults.map(({ id }) => {
-    const cfg = () => plan.workCfg[id];
-    return el(
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Who’s in the family' }),
+    ...names,
+    el(
       'div',
-      { className: 'card' },
-      el('h3', { textContent: `${plan.names[id]}’s work` }),
-      el(
-        'div',
-        { className: 'fields' },
-        timeField('Starts', cfg, 'startTime'),
-        timeField('Ends', cfg, 'endTime'),
-        timeField('Lunch', cfg, 'lunchStart'),
-        numberField('Lunch, minutes', cfg, 'lunchDuration', 240, 15),
-        numberField('Travel each way, minutes', cfg, 'travelMins', 240, 15),
-        numberField('Hours a week', cfg, 'totalHours', 100, 0.5),
-      ),
-      dayTicks('Working days', cfg, 'workDays'),
-      ...fillButton(
-        `Fill in ${plan.names[id]}’s week`,
-        (p) => P.fillWork(P.week(p, season), id),
-        `Filled in ${plan.names[id]}’s work for the ${season === 'term' ? 'term-time' : 'holiday'} week.`,
-      ),
-    );
-  });
-  // ...and one of school or childcare for each child.
-  const kids = plan.kids.map(({ id, type }) => {
-    const cfg = () => plan.schoolCfg[id];
-    const school = type === 'child';
-    return el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: `${plan.names[id]}’s ${school ? 'school' : 'childcare'}` }),
-      el(
-        'div',
-        { className: 'fields' },
-        ...(school
-          ? [
-              timeField('Starts', cfg, 'startTime'),
-              timeField('Ends', cfg, 'endTime'),
-              timeField('After-school club until', cfg, 'afterschoolEnd'),
-            ]
-          : [timeField('Starts', cfg, 'childcareStart'), timeField('Ends', cfg, 'childcareEnd')]),
-      ),
-      dayTicks('Days', cfg, school ? 'schoolDays' : 'childcareDays'),
-      ...(school && season === 'holiday'
-        ? [el('p', { textContent: 'There’s no school in the holiday week. Switch to Term time to fill this in.' })]
-        : fillButton(
-            `Fill in ${plan.names[id]}’s week`,
-            (p) => P.fillRoutine(P.week(p, season), id),
-            `Filled in ${plan.names[id]}’s week.`,
-          )),
-    );
-  });
+      { className: 'row' },
+      add('adult', 'Add an adult'),
+      add('child', 'Add a child'),
+      add('baby', 'Add a baby'),
+    ),
+  );
+}
 
-  // Holiday dates: the form for adding one, and the council's dates that aren't in yet.
+// The form for adding a holiday, and the council's dates that aren't in yet.
+function datesCard() {
   const added = {
     name: field('What', { maxLength: 40, placeholder: 'February half-term', autocomplete: 'off' }),
     start: field('First day', { type: 'date' }),
@@ -1101,7 +1075,7 @@ function drawSetup() {
   const dateProblem = el('p', { className: 'problem', role: 'alert' });
   const council = P.missing(plan, HOLIDAYS, date);
   const gone = plan.holidays.filter((h) => h.end < date).length;
-  const dates = el(
+  return el(
     'div',
     { className: 'card' },
     el('h3', { textContent: 'Holiday dates' }),
@@ -1183,8 +1157,139 @@ function drawSetup() {
         : null,
     ),
   );
+}
 
-  // Copies: bringing one in, and saving one to this device.
+// Only in the holidays: a head start on that week.
+function holidayWeekCard() {
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Holiday week' }),
+    el('p', {
+      textContent:
+        'Everything you fill in here is for the holidays only. You can start from your term-time week with school taken out.',
+    }),
+    copyButton(),
+  );
+}
+
+// One person's usual hours, with a button that fills their week from them.
+function hoursCard(id) {
+  return kindOf(id) === 'adult' ? workCard(id) : routineCard(id);
+}
+function workCard(id) {
+  const cfg = () => plan.workCfg[id];
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: `${plan.names[id]}’s work` }),
+    el(
+      'div',
+      { className: 'fields' },
+      timeField('Starts', cfg, 'startTime'),
+      timeField('Ends', cfg, 'endTime'),
+      timeField('Lunch', cfg, 'lunchStart'),
+      numberField('Lunch, minutes', cfg, 'lunchDuration', 240, 15),
+      numberField('Travel each way, minutes', cfg, 'travelMins', 240, 15),
+      numberField('Hours a week', cfg, 'totalHours', 100, 0.5),
+    ),
+    dayTicks('Working days', cfg, 'workDays'),
+    ...fillButton(
+      `Fill in ${plan.names[id]}’s week`,
+      (p) => P.fillWork(P.week(p, season), id),
+      `Filled in ${plan.names[id]}’s work for the ${season === 'term' ? 'term-time' : 'holiday'} week.`,
+    ),
+  );
+}
+// School for a child, or childcare for a baby.
+function routineCard(id) {
+  const cfg = () => plan.schoolCfg[id];
+  const school = kindOf(id) === 'child';
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: `${plan.names[id]}’s ${school ? 'school' : 'childcare'}` }),
+    el(
+      'div',
+      { className: 'fields' },
+      ...(school
+        ? [
+            timeField('Starts', cfg, 'startTime'),
+            timeField('Ends', cfg, 'endTime'),
+            timeField('After-school club until', cfg, 'afterschoolEnd'),
+          ]
+        : [timeField('Starts', cfg, 'childcareStart'), timeField('Ends', cfg, 'childcareEnd')]),
+    ),
+    dayTicks('Days', cfg, school ? 'schoolDays' : 'childcareDays'),
+    ...(school && season === 'holiday'
+      ? [el('p', { textContent: 'There’s no school in the holiday week. Switch to Term time to fill this in.' })]
+      : fillButton(
+          `Fill in ${plan.names[id]}’s week`,
+          (p) => P.fillRoutine(P.week(p, season), id),
+          `Filled in ${plan.names[id]}’s week.`,
+        )),
+  );
+}
+
+// The last step in filling a week.
+function parentingCard() {
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Who has the children' }),
+    el('p', {
+      textContent:
+        'Fill in work and school first. This then finds every time a child is marked free and puts whoever’s around in charge.',
+    }),
+    ...fillButton(
+      'Fill in parenting',
+      (p) => P.fillParenting(P.week(p, season)),
+      'Filled in who has the children. Check the gaps for anything left over.',
+    ),
+  );
+}
+
+function coloursCard() {
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Colours' }),
+    el(
+      'div',
+      { className: 'key-list' },
+      ...Object.entries(P.TYPES).map(([t, { label }]) =>
+        el(
+          'label',
+          {},
+          el('input', {
+            type: 'color',
+            value: colour(t),
+            onchange: (e) =>
+              change(
+                (p) => {
+                  p.typeColors[t] = e.target.value;
+                },
+                { quiet: true },
+              ),
+          }),
+          label,
+        ),
+      ),
+    ),
+    el('button', {
+      type: 'button',
+      className: 'button plain',
+      textContent: 'Back to the usual colours',
+      onclick: () =>
+        change((p) => {
+          p.typeColors = {};
+        }),
+    }),
+  );
+}
+
+// Bringing in a plan from a file, and saving this one to the device.
+function copiesCard() {
   const file = el('input', {
     type: 'file',
     id: 'file',
@@ -1215,133 +1320,112 @@ function drawSetup() {
     el('a', { href: url, download: 'week-plan.json' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Copies' }),
+    el('p', {
+      textContent: 'The plan saves itself for everyone in the family. You can also keep a copy, or bring one in.',
+    }),
+    el(
+      'div',
+      { className: 'row' },
+      el('button', { type: 'button', className: 'button key', textContent: 'Download a copy', onclick: download }),
+      file,
+      el('label', { className: 'button key', htmlFor: 'file', textContent: 'Bring in a copy' }),
+    ),
+  );
+}
 
-  $('setup').replaceChildren(
-    el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: 'Who’s in the family' }),
-      ...names,
+function startAgainCard() {
+  return el(
+    'div',
+    { className: 'card' },
+    el('h3', { textContent: 'Start the week again' }),
+    el('p', {
+      textContent:
+        'Clears everyone’s ' +
+        (season === 'term' ? 'term-time' : 'holiday') +
+        ' week back to sleeping and free. Names, dates and set-up stay.',
+    }),
+    el('button', {
+      type: 'button',
+      className: 'button plain',
+      textContent: 'Clear the week',
+      onclick: () => {
+        if (
+          confirm(
+            'Clear everyone’s ' +
+              (season === 'term' ? 'term-time' : 'holiday') +
+              ' week? You can undo this until you close the page.',
+          )
+        ) {
+          change((p) => P.clearWeek(P.week(p, season)), { backup: true });
+          tell('Cleared the week.');
+        }
+      },
+    }),
+  );
+}
+
+/** The parts of Set up, in the order a new family would fill them in. Each lists its cards. */
+const PARTS = {
+  family: { name: 'Family', cards: () => [familyCard()] },
+  dates: { name: 'Dates', cards: () => [datesCard()] },
+  weeks: {
+    name: 'Weeks',
+    cards: () => [
+      // While that week is empty, the box above already offers this.
+      ...(season === 'holiday' && !P.empty(now()) ? [holidayWeekCard()] : []),
       el(
         'div',
-        { className: 'row' },
-        add('adult', 'Add an adult'),
-        add('child', 'Add a child'),
-        add('baby', 'Add a baby'),
-      ),
-    ),
-    dates,
-    ...(season === 'holiday'
-      ? [
-          el(
-            'div',
-            { className: 'card' },
-            el('h3', { textContent: 'Holiday week' }),
-            el('p', {
-              textContent:
-                'Everything you fill in here is for the holidays only. You can start from your term-time week with school taken out.',
-            }),
-            copyButton(),
-          ),
-        ]
-      : []),
-    ...adults,
-    ...kids,
-    el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: 'Who has the children' }),
-      el('p', {
-        textContent:
-          'Fill in work and school first. This then finds every time a child is marked free and puts whoever’s around in charge.',
-      }),
-      ...fillButton(
-        'Fill in parenting',
-        (p) => P.fillParenting(P.week(p, season)),
-        'Filled in who has the children. Check the gaps for anything left over.',
-      ),
-    ),
-    calendarCard(),
-    el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: 'Colours' }),
-      el(
-        'div',
-        { className: 'key-list' },
-        ...Object.entries(P.TYPES).map(([t, { label }]) =>
-          el(
-            'label',
-            {},
-            el('input', {
-              type: 'color',
-              value: colour(t),
-              onchange: (e) =>
-                change(
-                  (p) => {
-                    p.typeColors[t] = e.target.value;
-                  },
-                  { quiet: true },
-                ),
-            }),
-            label,
-          ),
+        { className: 'picks', role: 'group', 'aria-label': 'Whose hours' },
+        ...pick(
+          P.people(plan).map((m) => m.id),
+          who,
+          (id) => plan.names[id],
+          (id) => {
+            who = id;
+            render();
+          },
         ),
       ),
-      el('button', {
-        type: 'button',
-        className: 'button plain',
-        textContent: 'Back to the usual colours',
-        onclick: () =>
-          change((p) => {
-            p.typeColors = {};
+      hoursCard(who),
+      parentingCard(),
+      startAgainCard(),
+    ],
+  },
+  calendar: { name: 'Calendar', cards: () => [calendarCard()] },
+  more: { name: 'More', cards: () => [coloursCard(), copiesCard(), earlierCard()] },
+};
+
+// Set up: the names of its parts, then whichever one is open.
+function drawSetup() {
+  const ids = Object.keys(PARTS);
+  const open = (id) => {
+    part = id;
+    tell('');
+    render();
+  };
+  const next = ids[ids.indexOf(part) + 1];
+  $('parts').replaceChildren(...pick(ids, part, (id) => PARTS[id].name, open));
+  $('setup').replaceChildren(
+    ...PARTS[part].cards(),
+    // A way through for someone starting from nothing.
+    ...(next && next !== 'more'
+      ? [
+          el('button', {
+            type: 'button',
+            className: 'button plain',
+            textContent: `Next: ${PARTS[next].name}`,
+            onclick: () => {
+              open(next);
+              $('parts').scrollIntoView();
+              $('parts').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+            },
           }),
-      }),
-    ),
-    el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: 'Copies' }),
-      el('p', {
-        textContent: 'The plan saves itself for everyone in the family. You can also keep a copy, or bring one in.',
-      }),
-      el(
-        'div',
-        { className: 'row' },
-        el('button', { type: 'button', className: 'button key', textContent: 'Download a copy', onclick: download }),
-        file,
-        el('label', { className: 'button key', htmlFor: 'file', textContent: 'Bring in a copy' }),
-      ),
-    ),
-    earlierCard(),
-    el(
-      'div',
-      { className: 'card' },
-      el('h3', { textContent: 'Start the week again' }),
-      el('p', {
-        textContent:
-          'Clears everyone’s ' +
-          (season === 'term' ? 'term-time' : 'holiday') +
-          ' week back to sleeping and free. Names, dates and set-up stay.',
-      }),
-      el('button', {
-        type: 'button',
-        className: 'button plain',
-        textContent: 'Clear the week',
-        onclick: () => {
-          if (
-            confirm(
-              'Clear everyone’s ' +
-                (season === 'term' ? 'term-time' : 'holiday') +
-                ' week? You can undo this until you close the page.',
-            )
-          ) {
-            change((p) => P.clearWeek(P.week(p, season)), { backup: true });
-            tell('Cleared the week.');
-          }
-        },
-      }),
-    ),
+        ]
+      : []),
   );
 }
 
@@ -1382,6 +1466,9 @@ function render() {
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   for (const v of ['day', 'week', 'setup']) $(v).hidden = v !== view;
   $('undo').disabled = !past.length;
+  $('parts').hidden = view !== 'setup';
+  // Most of Set up is the same all year, so there's no need to choose a week there.
+  $('season').hidden = view === 'setup' && part !== 'weeks';
   drawSeason();
   drawGaps();
   ({ day: drawDay, week: drawWeek, setup: drawSetup })[view]();
@@ -1412,7 +1499,7 @@ $('views').addEventListener('click', (e) => {
     tell(
       data.plan
         ? ''
-        : 'Start with everyone’s names, then fill in work and school. If you have a copy of a plan, bring it in under Copies.',
+        : 'Start with everyone’s names, then fill in work and school. If you have a copy of a plan, bring it in under More.',
     );
     $('app').hidden = false;
   } catch (error) {

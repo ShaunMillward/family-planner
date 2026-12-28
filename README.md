@@ -67,7 +67,7 @@ Open your planner's address and sign in. In a private window, check that it asks
 
 ### 5. Fill in your week
 
-The planner opens on **Set up**. Work down the page: names, holiday dates, work, school, then **Fill in parenting**. Then look at the gaps.
+The planner opens on **Set up**. Work through its parts in order: **Family** for names, **Dates** for holidays, then **Weeks** for each person's hours. Finish with **Fill in parenting**, then look at the gaps.
 
 On a phone, open it in your browser and use **Add to Home Screen**.
 
@@ -94,9 +94,9 @@ On a phone, open it in your browser and use **Add to Home Screen**.
 ## Privacy and security
 
 - Everything under `/planner` needs a sign-in, which the Worker checks itself on every request. Until Access is connected, nobody gets in.
-- **Calendar links work without a sign-in.** Each has a long random code in it, and anyone who has one can see the week. All your links share the same code, so keep them in the family. **Set up > In your calendar** can replace or switch them off. They use initials unless you choose full names.
+- **Calendar links work without a sign-in.** Each has a long random code in it, and anyone who has one can see the week. All your links share the same code, so keep them in the family. **Set up > Calendar** can replace or switch them off. They use initials unless you choose full names.
 - The page loads nothing from other companies and has no tracking.
-- The plan is kept in a D1 database in your Cloudflare account. For a copy, use **Set up > Copies**, or run `npx wrangler d1 export family-planner --remote --output planner.sql`.
+- The plan is kept in a D1 database in your Cloudflare account. For a copy, use **Set up > More**, or run `npx wrangler d1 export family-planner --remote --output planner.sql`.
 
 Found a security problem? Please report it privately, using **Security > Report a vulnerability** on this repo.
 

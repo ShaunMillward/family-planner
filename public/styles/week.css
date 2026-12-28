@@ -140,6 +140,32 @@
   background: var(--dot-on);
 }
 
+/* The parts of Set up: plain words with a line under the open one, so they don't look like the buttons above */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-bottom: 20px;
+}
+.parts button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--text);
+  font:
+    700 17px/1.3 'Andika',
+    sans-serif;
+  cursor: pointer;
+}
+.parts button[aria-pressed='true'] {
+  border-color: var(--key);
+}
+#setup > .picks {
+  margin-bottom: 14px;
+}
+
 /* Times when nobody has a child */
 #gaps {
   padding: 16px 18px;
