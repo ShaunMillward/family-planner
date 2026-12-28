@@ -5,7 +5,11 @@ export function isPrivate(pathname) {
   let path = pathname;
   for (let i = 0; i < 5; i++) {
     let next;
-    try { next = decodeURIComponent(path); } catch { return true; } // malformed: treat as private
+    try {
+      next = decodeURIComponent(path);
+    } catch {
+      return true;
+    } // malformed: treat as private
     if (next === path) return /(^|[\\/])planner/i.test(path);
     path = next;
   }
@@ -14,7 +18,11 @@ export function isPrivate(pathname) {
 
 /** The two settings from Cloudflare Access, forgiving a pasted https:// or stray spaces. */
 const settings = (env) => [
-  (env.ACCESS_TEAM_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase(),
+  (env.ACCESS_TEAM_DOMAIN ?? '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase(),
   (env.ACCESS_AUD ?? '').trim(),
 ];
 /** Until both are filled in, nobody gets in. */
@@ -32,7 +40,12 @@ export async function whoIs(request, env, keys) {
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
   if (!team || !audience || !token) return null;
   try {
-    const { payload } = await jwtVerify(token, keys ?? keysFor(team), { issuer: `https://${team}`, audience, algorithms: ['RS256'], requiredClaims: ['exp'] });
+    const { payload } = await jwtVerify(token, keys ?? keysFor(team), {
+      issuer: `https://${team}`,
+      audience,
+      algorithms: ['RS256'],
+      requiredClaims: ['exp'],
+    });
     return typeof payload.email === 'string' && payload.email ? payload.email.toLowerCase() : null;
   } catch {
     return null;

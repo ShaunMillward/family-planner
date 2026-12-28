@@ -1,95 +1,509 @@
-.planner .top, .planner .column { max-width: 960px; }
-.planner [hidden] { display: none !important; }
-.planner #saved { font-weight: 700; }
-.planner #saved.bad { color: var(--alert); }
-.planner h2 { margin: 22px 0 10px; font-size: 30px; }
-.planner h3 { margin: 0 0 14px; font: 700 21px/1.3 'Corben', serif; }
-.planner h3:focus { outline: none; }
-.planner section { margin-bottom: 28px; }
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-bottom: 20px; }
-
-.season { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 18px; }
-.dates { list-style: none; margin: 0 0 18px; padding: 0; }
-.dates li { padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 2px dotted var(--rule); }
-.dates b { display: block; }
-.dates .button { flex: none; white-space: nowrap; }
-.planner .ticks span { padding: 0 12px; }
-.planner a.button { text-decoration: none; }
-.links { margin-bottom: 18px; }
-.link { display: flex; align-items: center; gap: 4px 8px; padding: 10px 0; border-top: 2px dotted var(--rule); }
-.link b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.planner details { margin-bottom: 20px; }
-.planner summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
-
-.picks { display: flex; flex-wrap: wrap; gap: 6px; }
-.picks button { min-height: 44px; padding: 6px 16px; border: 0; border-radius: 6px; background: var(--panel); color: var(--text); font: 700 17px/1.3 'Andika', sans-serif; cursor: pointer; }
-.picks button[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
-.picks.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 18px; }
-.picks.days button { padding: 6px 0; font-size: 16px; }
-.picks .gap::after { content: ''; display: block; width: 8px; height: 8px; margin: 2px auto 0; border-radius: 50%; background: var(--dot); }
-.picks button[aria-pressed="true"].gap::after { background: var(--dot-on); }
-
-#gaps { padding: 16px 18px; background: var(--key); color: var(--on-key); }
-#gaps.clear { background: var(--panel); color: var(--text); }
-#gaps p { font-weight: 700; }
-#gaps ul { list-style: none; margin: 6px 0 0; padding: 0; }
-#gaps .more { margin: 6px 0 16px; font-weight: 400; }
-#gaps li button { padding: 9px 0; border: 0; background: none; color: inherit; font: 400 17px/1.4 'Andika', sans-serif; text-align: left; text-decoration: underline; cursor: pointer; }
-
-#chart, .strip { margin-bottom: 22px; }
-.hours { position: relative; height: 22px; font-size: 14px; color: var(--soft); }
-.hours span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.hours span:first-child { transform: none; }
-.hours span:last-child { transform: translateX(-100%); }
-.line { margin-bottom: 10px; }
-.line > b { display: block; font-size: 16px; }
-.track { position: relative; height: 44px; overflow: hidden; border-radius: 6px; background: var(--panel); }
-.track > * { position: absolute; top: 0; bottom: 0; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--page); background: var(--c); }
-.track > button { overflow: hidden; padding: 0 5px; color: #17120F; font: 700 14px/44px 'Andika', sans-serif; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.track > button:focus-visible { outline-offset: -4px; outline-color: #17120F; }
-.track > .hole { border: 0; border-block: 5px solid #FF5A36; background: repeating-linear-gradient(135deg, #FF5A36 0 4px, transparent 4px 11px); pointer-events: none; }
-.track > .drag { border: 3px solid var(--text); background: rgb(255 255 255 / .35); pointer-events: none; }
-.strip .line { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; margin-bottom: 4px; }
-.strip .line button.name { min-height: 34px; padding: 0; border: 0; background: none; color: var(--text); font: 700 16px 'Andika', sans-serif; text-align: left; text-decoration: underline; cursor: pointer; }
-.strip .track { height: 22px; border-radius: 4px; }
-.strip .hours { margin-left: 46px; }
-
-#blocks { list-style: none; margin: 0 0 24px; padding: 0; }
-#blocks button { display: grid; grid-template-columns: 18px minmax(0, 11.5em) 1fr; align-items: center; gap: 4px 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-top: 2px dotted var(--rule); background: none; color: var(--text); font: 400 17px/1.35 'Andika', sans-serif; text-align: left; cursor: pointer; }
-#blocks i, .key-list i { display: block; width: 18px; height: 18px; border-radius: 4px; background: var(--c); }
-#blocks b { font-weight: 700; }
-#edit, .card { padding: 20px; background: var(--panel); }
-.card { margin-bottom: 18px; }
-.fields { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.fields .field { flex: 1 1 130px; }
-.fields .field:has(select) { flex-basis: 200px; }
-.fields .field { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
-.planner input[type="number"], .planner select { height: 52px; }
-/* iPhones draw these their own way: padding added on top of the width, text in the middle, and no height when empty. */
-.planner input:is([type="time"], [type="date"]) { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; height: 52px; text-align: left; }
-.planner input::-webkit-date-and-time-value { margin: 0; text-align: left; }
-.planner select { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: #fff; color: var(--field); font: 400 18px 'Andika', sans-serif; }
-.planner fieldset { margin: 0 0 20px; padding: 0; border: 0; }
-.planner legend { margin-bottom: 6px; padding: 0; font-weight: 700; }
-.ticks { display: flex; flex-wrap: wrap; gap: 6px; }
-.ticks label { position: relative; }
-@media (min-width: 360px) and (max-width: 520px) {
-  .ticks.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .planner .ticks.week span { min-width: 0; padding: 0; font-size: 16px; }
+/* The planner. Shared with the family-planner repo, so colours are named here and chosen by each site. */
+.planner .top,
+.planner .column {
+  max-width: 960px;
 }
-.planner .ticks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-.ticks span { display: grid; place-items: center; min-width: 46px; min-height: 44px; border-radius: 6px; background: var(--page); font-weight: 700; font-size: 16px; }
-.ticks input:checked + span { background: var(--key); color: var(--on-key); }
-.ticks input:focus-visible + span, .planner select:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
-.problem { color: var(--alert); font-weight: 700; }
-.problem:not(:empty) { margin-bottom: 14px; }
-.person { display: flex; align-items: end; gap: 12px; margin-bottom: 14px; }
-.person .field { flex: 1; margin: 0; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.card p { margin-bottom: 14px; }
-.card .button { font-size: 17px; padding: 9px 18px; }
-.key-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; margin-bottom: 16px; }
-.key-list label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.planner .key-list input { flex: none; width: 44px; height: 44px; padding: 4px; cursor: pointer; }
-@media (max-width: 520px) { .track > button { font-size: 13px; padding: 0 3px; } #blocks button { grid-template-columns: 18px minmax(0, 9.6em) 1fr; } }
-@media (hover: hover) and (pointer: fine) { #chart .track > button { cursor: crosshair; } }
+.planner [hidden] {
+  display: none !important;
+}
+.planner #saved {
+  font-weight: 700;
+}
+.planner #saved.bad {
+  color: var(--alert);
+}
+.planner h2 {
+  margin: 22px 0 10px;
+  font-size: 30px;
+}
+.planner h3 {
+  margin: 0 0 14px;
+  font:
+    700 21px/1.3 'Corben',
+    serif;
+}
+.planner h3:focus {
+  outline: none;
+}
+.planner section {
+  margin-bottom: 28px;
+}
+/* Day, Week, Set up and Undo */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+}
+
+/* Term time or Holidays */
+.season {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+/* Lists in Set up: holiday dates, earlier versions and calendar links */
+.dates {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+}
+.dates li {
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 2px dotted var(--rule);
+}
+.dates b {
+  display: block;
+}
+.dates .button {
+  flex: none;
+  white-space: nowrap;
+}
+.planner .ticks span {
+  padding: 0 12px;
+}
+.planner a.button {
+  text-decoration: none;
+}
+.links {
+  margin-bottom: 18px;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 0;
+  border-top: 2px dotted var(--rule);
+}
+.link b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planner details {
+  margin-bottom: 20px;
+}
+.planner summary {
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Rows of buttons where one is chosen. `.gap` puts a dot under one. */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.picks button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font:
+    700 17px/1.3 'Andika',
+    sans-serif;
+  cursor: pointer;
+}
+.picks button[aria-pressed='true'] {
+  background: var(--key);
+  color: var(--on-key);
+}
+.picks.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+.picks.days button {
+  padding: 6px 0;
+  font-size: 16px;
+}
+.picks .gap::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.picks button[aria-pressed='true'].gap::after {
+  background: var(--dot-on);
+}
+
+/* Times when nobody has a child */
+#gaps {
+  padding: 16px 18px;
+  background: var(--key);
+  color: var(--on-key);
+}
+#gaps.clear {
+  background: var(--panel);
+  color: var(--text);
+}
+#gaps p {
+  font-weight: 700;
+}
+#gaps ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+#gaps .more {
+  margin: 6px 0 16px;
+  font-weight: 400;
+}
+#gaps li button {
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    400 17px/1.4 'Andika',
+    sans-serif;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#chart,
+.strip {
+  margin-bottom: 22px;
+}
+/* The times along the top of a chart */
+.hours {
+  position: relative;
+  height: 22px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.hours span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.hours span:first-child {
+  transform: none;
+}
+.hours span:last-child {
+  transform: translateX(-100%);
+}
+/* Someone's name and their day */
+.line {
+  margin-bottom: 10px;
+}
+.line > b {
+  display: block;
+  font-size: 16px;
+}
+/* A day as a strip of colours. Each piece is placed by planner.js. */
+.track {
+  position: relative;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.track > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--page);
+  background: var(--c);
+}
+.track > button {
+  overflow: hidden;
+  padding: 0 5px;
+  color: #17120f;
+  font:
+    700 14px/44px 'Andika',
+    sans-serif;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.track > button:focus-visible {
+  outline-offset: -4px;
+  outline-color: #17120f;
+}
+.track > .hole {
+  border: 0;
+  border-block: 5px solid #ff5a36;
+  background: repeating-linear-gradient(135deg, #ff5a36 0 4px, transparent 4px 11px);
+  pointer-events: none;
+}
+.track > .drag {
+  border: 3px solid var(--text);
+  background: rgb(255 255 255 / 0.35);
+  pointer-events: none;
+}
+/* The smaller strips on the Week view */
+.strip .line {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 4px;
+}
+.strip .line button.name {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font:
+    700 16px 'Andika',
+    sans-serif;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.strip .track {
+  height: 22px;
+  border-radius: 4px;
+}
+.strip .hours {
+  margin-left: 46px;
+}
+
+/* One person's day as a list */
+#blocks {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+}
+#blocks button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 11.5em) 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 2px dotted var(--rule);
+  background: none;
+  color: var(--text);
+  font:
+    400 17px/1.35 'Andika',
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+#blocks i,
+.key-list i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--c);
+}
+#blocks b {
+  font-weight: 700;
+}
+/* Forms and cards */
+#edit,
+.card {
+  padding: 20px;
+  background: var(--panel);
+}
+.card {
+  margin-bottom: 18px;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.fields .field {
+  flex: 1 1 130px;
+}
+.fields .field:has(select) {
+  flex-basis: 200px;
+}
+.fields .field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.planner input[type='number'],
+.planner select {
+  height: 52px;
+}
+/* iPhones draw these their own way: padding added on top of the width, text in the middle, and no height when empty. */
+.planner input:is([type='time'], [type='date']) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 52px;
+  text-align: left;
+}
+.planner input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+.planner select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--field);
+  font:
+    400 18px 'Andika',
+    sans-serif;
+}
+.planner fieldset {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.planner legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+/* Tick boxes drawn as buttons */
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ticks label {
+  position: relative;
+}
+@media (min-width: 360px) and (max-width: 520px) {
+  .ticks.week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .planner .ticks.week span {
+    min-width: 0;
+    padding: 0;
+    font-size: 16px;
+  }
+}
+.planner .ticks input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ticks span {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 44px;
+  border-radius: 6px;
+  background: var(--page);
+  font-weight: 700;
+  font-size: 16px;
+}
+.ticks input:checked + span {
+  background: var(--key);
+  color: var(--on-key);
+}
+.ticks input:focus-visible + span,
+.planner select:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+.problem {
+  color: var(--alert);
+  font-weight: 700;
+}
+/* Buttons without a background line up with the text around them. */
+.planner .button.plain {
+  padding-inline: 0;
+}
+.planner .row {
+  column-gap: 22px;
+}
+.done {
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+.problem:not(:empty) {
+  margin-bottom: 14px;
+}
+/* A name with its Remove button */
+.person {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.person .field {
+  flex: 1;
+  margin: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.card p {
+  margin-bottom: 14px;
+}
+.card .button {
+  font-size: 17px;
+  padding: 9px 18px;
+}
+/* The colour pickers */
+.key-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.key-list label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.planner .key-list input {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  .track > button {
+    font-size: 13px;
+    padding: 0 3px;
+  }
+  #blocks button {
+    grid-template-columns: 18px minmax(0, 9.6em) 1fr;
+  }
+}
+/* With a mouse, days can be dragged across */
+@media (hover: hover) and (pointer: fine) {
+  #chart .track > button {
+    cursor: crosshair;
+  }
+}

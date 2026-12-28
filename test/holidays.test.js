@@ -1,3 +1,4 @@
+// Catches typing slips when a new year of school holidays is added.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../public/planner/plan.js';

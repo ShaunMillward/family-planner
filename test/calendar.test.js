@@ -1,3 +1,4 @@
+// The planner as a calendar, and the secret address that opens it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -6,7 +7,18 @@ import { calendar, write } from '../src/worker/calendar.js';
 import { planner } from '../src/worker/planner.js';
 
 const plain = (ics) => ics.replaceAll('\r\n ', '');
-const events = (ics) => plain(ics).split('BEGIN:VEVENT').slice(1).map((e) => Object.fromEntries(e.trim().split('\r\n').map((l) => [l.slice(0, l.indexOf(':')).split(';')[0], l.slice(l.indexOf(':') + 1)])));
+const events = (ics) =>
+  plain(ics)
+    .split('BEGIN:VEVENT')
+    .slice(1)
+    .map((e) =>
+      Object.fromEntries(
+        e
+          .trim()
+          .split('\r\n')
+          .map((l) => [l.slice(0, l.indexOf(':')).split(';')[0], l.slice(l.indexOf(':') + 1)]),
+      ),
+    );
 const make = (plan, now = '2027-02-10') => write(plan, { updated: Date.UTC(2027, 0, 1), now });
 function family() {
   const plan = P.read(null);
@@ -28,7 +40,10 @@ test('holidays swap the week over, and school disappears', () => {
 
 test('lunch only splits work when it’s asked for', () => {
   const plan = family();
-  const work = () => events(make(plan)).filter((e) => e.DTSTART.startsWith('20270212T') && e.SUMMARY.endsWith(': Work')).map((e) => [e.DTSTART.slice(9), e.DTEND.slice(9)]);
+  const work = () =>
+    events(make(plan))
+      .filter((e) => e.DTSTART.startsWith('20270212T') && e.SUMMARY.endsWith(': Work'))
+      .map((e) => [e.DTSTART.slice(9), e.DTEND.slice(9)]);
   assert.deepEqual(work(), [['090000', '170000']]);
   plan.calendar.types.push('lunch');
   assert.equal(work().length, 2);
@@ -75,7 +90,10 @@ test('lines stay within 75 bytes', () => {
 });
 
 test('dates: sensible ones only', () => {
-  const plan = P.read({ kids: [], holidays: [{ name: 'x', start: '2027-02-31', end: '2027-03-01' }, { start: '2027-05-03', end: '2027-05-03' }, null] });
+  const plan = P.read({
+    kids: [],
+    holidays: [{ name: 'x', start: '2027-02-31', end: '2027-03-01' }, { start: '2027-05-03', end: '2027-05-03' }, null],
+  });
   assert.deepEqual(plan.holidays, [{ name: 'Holiday', start: '2027-05-03', end: '2027-05-03' }]);
   assert.match(P.addHoliday(plan, { start: '2027-05-03', end: '2027-05-01' }), /on or after/);
   assert.equal(P.today(new Date('2027-06-30T23:30Z')), '2027-07-01');
@@ -93,10 +111,16 @@ test('older plans get a holiday week without school', () => {
 
 function db() {
   const sql = new DatabaseSync(':memory:');
-  const go = (q, args) => ({ bind: (...a) => go(q, a), run: async () => sql.prepare(q).run(...args), first: async () => sql.prepare(q).get(...args) ?? null, all: async () => ({ results: sql.prepare(q).all(...args) }) });
+  const go = (q, args) => ({
+    bind: (...a) => go(q, a),
+    run: async () => sql.prepare(q).run(...args),
+    first: async () => sql.prepare(q).get(...args) ?? null,
+    all: async () => ({ results: sql.prepare(q).all(...args) }),
+  });
   return { DB: { prepare: (q) => go(q, []), batch: (list) => Promise.all(list.map((s) => s.all())) } };
 }
-const link = async (env, method, origin = 'https://x') => (await planner(new Request('https://x/planner/api/planner/link', { method, headers: { Origin: origin } }), env, 'a@x'));
+const link = async (env, method, origin = 'https://x') =>
+  await planner(new Request('https://x/planner/api/planner/link', { method, headers: { Origin: origin } }), env, 'a@x');
 const fetchIt = (env, token, headers) => calendar(new Request(`https://x/calendar/${token}.ics`, { headers }), env);
 
 test('only the current secret address works', async () => {
@@ -107,12 +131,26 @@ test('only the current secret address works', async () => {
   const { token } = await (await link(env, 'POST')).json();
   assert.match(token, /^[0-9a-f]{48}$/);
   assert.equal(await fetchIt(env, token), null, 'nothing to show before a plan is saved');
-  await planner(new Request('https://x/planner/api/planner', { method: 'PUT', headers: { Origin: 'https://x' }, body: JSON.stringify({ version: 0, plan: P.pack(family()) }) }), env, 'a@x');
+  await planner(
+    new Request('https://x/planner/api/planner', {
+      method: 'PUT',
+      headers: { Origin: 'https://x' },
+      body: JSON.stringify({ version: 0, plan: P.pack(family()) }),
+    }),
+    env,
+    'a@x',
+  );
   const found = await fetchIt(env, token);
   assert.equal(found.headers.get('Content-Type'), 'text/calendar; charset=utf-8');
   assert.ok(!(await found.text()).includes('a@x'));
   assert.equal((await fetchIt(env, token, { 'If-None-Match': found.headers.get('ETag') })).status, 304);
-  assert.equal(await fetchIt(env, token.replace(/^./, (c) => (c === '0' ? '1' : '0'))), null);
+  assert.equal(
+    await fetchIt(
+      env,
+      token.replace(/^./, (c) => (c === '0' ? '1' : '0')),
+    ),
+    null,
+  );
   assert.ok(await fetchIt(env, `${token}/child`));
   assert.ok(await fetchIt(env, `${token}/holidays`));
   for (const bad of ['nobody', '__proto__', 'constructor']) assert.equal(await fetchIt(env, `${token}/${bad}`), null);
@@ -125,12 +163,20 @@ test('only the current secret address works', async () => {
 });
 
 test('a published list only fills the holes', () => {
-  const list = [['2026-12-21', '2027-01-01'], ['2027-02-15', '2027-02-19'], ['2027-03-26', '2027-04-09'], ['2027-05-03', '2027-05-03']].map(([start, end]) => ({ name: 'Off', start, end }));
+  const list = [
+    ['2026-12-21', '2027-01-01'],
+    ['2027-02-15', '2027-02-19'],
+    ['2027-03-26', '2027-04-09'],
+    ['2027-05-03', '2027-05-03'],
+  ].map(([start, end]) => ({ name: 'Off', start, end }));
   const plan = P.read(null);
   P.addHoliday(plan, { name: 'Our Easter', start: '2027-03-29', end: '2027-04-12' });
   P.addHoliday(plan, { name: 'Training day', start: '2027-02-22', end: '2027-02-22' });
   const add = P.missing(plan, list, '2027-01-02');
-  assert.deepEqual(add.map((h) => h.start), ['2027-02-15', '2027-05-03']); // one's over, and Easter is already there
+  assert.deepEqual(
+    add.map((h) => h.start),
+    ['2027-02-15', '2027-05-03'],
+  ); // one's over, and Easter is already there
   for (const h of add) assert.equal(P.addHoliday(plan, h), '');
   assert.equal(P.missing(plan, list, '2027-01-02').length, 0);
 });
