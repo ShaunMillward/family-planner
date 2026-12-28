@@ -29,6 +29,7 @@ const settings = (env) => [
 export const isSetUp = (env) => settings(env).every(Boolean);
 
 const keySets = new Map();
+// The keys for your own Cloudflare Access team, fetched the first time they're needed.
 function keysFor(team) {
   if (!keySets.has(team)) keySets.set(team, createRemoteJWKSet(new URL(`https://${team}/cdn-cgi/access/certs`)));
   return keySets.get(team);

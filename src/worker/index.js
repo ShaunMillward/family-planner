@@ -1,3 +1,5 @@
+// The front door. Every request comes here first: the planner needs a sign-in, calendar links need their secret address,
+// and anything else is an ordinary file.
 import { isPrivate, isSetUp, whoIs } from './lock.js';
 import { planner } from './planner.js';
 import { calendar } from './calendar.js';

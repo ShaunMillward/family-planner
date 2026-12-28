@@ -68,6 +68,7 @@ function tell(text, bad) {
   $('status').textContent = text;
   $('status').className = bad ? 'bad' : '';
 }
+// Whether it's saved, in the corner.
 function saved(text, bad) {
   $('saved').textContent = text;
   $('saved').className = bad ? 'bad' : '';
@@ -924,6 +925,7 @@ function calendarCard() {
         error.message === 'offline' ? 'That didn’t go through. Try again in a minute.' : error.message;
     }
   };
+  // Draws the card: just a button until there are links, then everything else.
   function draw() {
     card.replaceChildren(
       el('h3', { textContent: 'In your calendar' }),
@@ -1177,6 +1179,7 @@ function holidayWeekCard() {
 function hoursCard(id) {
   return kindOf(id) === 'adult' ? workCard(id) : routineCard(id);
 }
+// Working hours for an adult.
 function workCard(id) {
   const cfg = () => plan.workCfg[id];
   return el(
@@ -1249,6 +1252,7 @@ function parentingCard() {
   );
 }
 
+// The family's own colour for each activity.
 function coloursCard() {
   return el(
     'div',
@@ -1337,6 +1341,7 @@ function copiesCard() {
   );
 }
 
+// Clears the week on show, after checking.
 function startAgainCard() {
   return el(
     'div',

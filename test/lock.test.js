@@ -1,3 +1,4 @@
+// Who gets into the planner. If one of these fails, don't put it live.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SignJWT, generateKeyPair } from 'jose';
